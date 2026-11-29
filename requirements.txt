@@ -1,0 +1,6 @@
+# Host side dependencies for Cordon.
+#
+# The host CLI (host/cordon, host/cordon_notes.py) reads claims.yaml with
+# PyYAML. The target side and the image build need the QNX SDP 8.0 instead,
+# not this file.
+PyYAML>=6.0

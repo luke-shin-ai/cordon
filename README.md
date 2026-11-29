@@ -51,8 +51,17 @@ step. The file and function are named so a reviewer can open them.
 
 ## Build and run
 
-Requirements: QNX SDP 8.0 on a Linux host (the SDP 8.0 host tools do not run
-on macOS), `qcc` 12.2.0 with the `gcc_ntox86_64` target, `mkqnximage`,
+Host requirements: Python 3 with PyYAML. The host CLI reads `claims.yaml` with
+PyYAML, so install it first:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+The checks were run with CPython 3.12 and PyYAML 6.0.3.
+
+QNX requirements: QNX SDP 8.0 on a Linux host (the SDP 8.0 host tools do not
+run on macOS), `qcc` 12.2.0 with the `gcc_ntox86_64` target, `mkqnximage`,
 `secpolcompile`, and `qemu-system-x86_64` on the host. The target is QEMU
 x86_64; no board is needed.
 
@@ -80,6 +89,11 @@ host/cordon run --console-normal out/g2-run/console-normal.log \
 host/cordon bundle out/g2-run out/g2-bundle
 host/cordon claims out/g2-bundle
 ```
+
+`sources.json` in that run names the commit the two images were built from,
+taken from `evidence/build/image.json` when the record is there, because the
+checkout can be later than the build. `--build-image <file>` names a different
+record, and `git rev-parse HEAD` is used only when no record exists.
 
 Then the release note:
 
@@ -111,7 +125,7 @@ and runs on QNX 8.0, without publishing any evaluation result:
 | `evidence/build/environment.txt` | SDP and host toolchain paths, `qcc -V`, and the boot host and emulator that ran the images |
 | `evidence/build/qcc.txt` | the four `qcc` cross builds and `secpolcompile`, with arguments and exit codes |
 | `evidence/build/mkqnximage-normal.txt`, `-violated.txt` | the two image builds, with the mkqnximage arguments and exit codes |
-| `evidence/build/image.json` | sha256 and size of every `ifs.bin` and `disk-qemu`, the QNX version string, and the commit they were built from |
+| `evidence/build/image.json` | sha256 and size of every `ifs.bin` and `disk-qemu`, the QNX version string, and the commit they were built from; `cordon run` cites this commit in `sources.json` |
 | `evidence/run/console-normal.log`, `console-violated.log` | the serial console of each image, as captured on the boot host |
 | `evidence/run/README.md` | the boot command used, and what the console does and does not show |
 
@@ -173,6 +187,7 @@ Two substitutions are recorded here rather than hidden in a caption:
 | `codelab/render.py` | validates the codelab and renders it to static HTML for GitHub Pages |
 | `evidence/` | build logs, image hashes and serial consoles of both images |
 | `tools/` | style, secret, number and public fact checks used before a release |
+| `requirements.txt` | the host side dependency list (PyYAML); the target side needs the QNX SDP instead |
 | `claims.yaml` | the six claims, each with its scenario and the rule the scenario applies |
 | `docs/design.md` | scenario contract, gate and verifier rules, and what the first run changed |
 
@@ -181,7 +196,7 @@ Two substitutions are recorded here rather than hidden in a caption:
 Host tests need no QNX target and no network:
 
 ```bash
-make host-test     # gate rules, judging rules, note and verifier, codelab format
+make host-test     # gate rules, judging rules, note and verifier, provenance, codelab format
 python3 codelab/render.py --check
 ```
 
@@ -191,7 +206,15 @@ The same tests run without make:
 python3 tests/test_gate.py
 python3 tests/test_run.py
 python3 tests/test_note.py
+python3 tests/test_sources.py
 python3 tests/test_codelab.py
+```
+
+Each file also exposes one pytest entry point, so the whole set runs under
+pytest as well:
+
+```bash
+python3 -m pytest tests
 ```
 
 ## Codelab
