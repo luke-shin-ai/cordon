@@ -8,7 +8,7 @@ published: 2026-11-26
 featured: false
 status: published
 authors: ILSOON SHIN
-feedback_link: https://github.com/qnx/codelabs/issues
+feedback_link: https://github.com/luke-shin-ai/cordon/issues
 
 # Build a Guarded Device Node on QNX 8.0 and Verify It Under QEMU
 
