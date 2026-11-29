@@ -36,7 +36,7 @@ nothing about startup order.
 | `console.log` | serial console of both images, with the boot host's header lines |
 | `slog2.txt` | slog2 dump the target printed during the run, carried out through the console |
 | `image.json` | sha256 of the IFS and disk actually booted, QNX version string, build record when available |
-| `sources.json` | git commit of the repository, `qcc -V` target list |
+| `sources.json` | commit the images were built from (`evidence/build/image.json` when it exists, else `git rev-parse HEAD`), and the `qcc -V` target list |
 
 The bundle is the only input the gate and the AI layer may read.
 

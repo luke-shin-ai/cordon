@@ -143,5 +143,10 @@ def main() -> int:
     return 0
 
 
+def test_script() -> None:
+    """The note drafter and verifier, as pytest sees them."""
+    assert main() == 0
+
+
 if __name__ == "__main__":
     sys.exit(main())

@@ -7,6 +7,9 @@ Commands
                                boot the image(s), record observations, judge them
   run --console-normal <log> [--console-negative <log>] [--out <runDir>] [--gate]
                                judge console logs captured earlier, without booting
+                               [--build-image <image.json>]
+                               name the build record whose commit sources.json cites
+                               (default: evidence/build/image.json when it exists)
   gate <bundle>                PASS when every scenario matches its expectation, else FAIL
   bundle <dir> [out]           collect a run directory into one evidence bundle
   note <bundle> [--out <dir>] [--draft <file>] [--provider template|proxy]
@@ -290,17 +293,63 @@ def image_record(image_dir: Path) -> dict:
     return rec
 
 
-def sources_record() -> dict:
-    rec = {}
+def repo_path(path: Path, root: Path | None = None) -> str:
+    """Name a path relative to the repository when it lives inside it."""
+    base = Path(root) if root is not None else ROOT
     try:
-        rec["repo_commit"] = subprocess.run(
-            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
-            check=False).stdout.strip()
-        rec["repo_dirty"] = bool(subprocess.run(
-            ["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True,
-            check=False).stdout.strip())
+        return str(Path(path).resolve().relative_to(base.resolve()))
+    except ValueError:
+        return str(path)
+
+
+def git_text(root: Path, *args: str) -> str | None:
+    """git output at root, or None when git is absent or the command failed."""
+    try:
+        out = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                             check=False)
     except OSError:
-        pass
+        return None
+    if out.returncode != 0:
+        return None
+    return out.stdout.strip()
+
+
+def build_image_sources(path: Path) -> dict:
+    """The sources block of a build image record, when the file has one."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    sources = doc.get("sources") if isinstance(doc, dict) else None
+    return sources if isinstance(sources, dict) else {}
+
+
+def sources_record(build_image: Path | None = None, root: Path | None = None) -> dict:
+    """The provenance record written beside a run.
+
+    The commit that matters is the one the booted images were built from, and
+    evidence/build/image.json is where the image build records it. Judging a
+    console captured earlier, or committing a document after a build, leaves
+    HEAD later than the images, so a record that always cites HEAD would name a
+    commit the images never came from. The build record therefore wins, and git
+    HEAD is only the fallback for a checkout that carries no build record.
+    """
+    base = Path(root) if root is not None else ROOT
+    record = (Path(build_image) if build_image is not None
+              else base / "evidence" / "build" / "image.json")
+    rec: dict = {}
+    commit = str(build_image_sources(record).get("repo_commit", "")).strip()
+    if commit:
+        rec["repo_commit"] = commit
+        rec["repo_commit_source"] = repo_path(record, base)
+    else:
+        head = git_text(base, "rev-parse", "HEAD")
+        if head:
+            rec["repo_commit"] = head
+            rec["repo_commit_source"] = "git rev-parse HEAD"
+    dirty = git_text(base, "status", "--porcelain")
+    if dirty is not None:
+        rec["repo_dirty"] = bool(dirty)
     qcc = None
     qnx_host = os.environ.get("QNX_HOST")
     if qnx_host:
@@ -430,6 +479,7 @@ def cmd_run(argv: list[str]) -> int:
     do_gate = False
     console_normal = None
     console_negative = None
+    build_image = None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -442,6 +492,9 @@ def cmd_run(argv: list[str]) -> int:
         elif a == "--console-negative":
             i += 1
             console_negative = Path(argv[i])
+        elif a == "--build-image":
+            i += 1
+            build_image = Path(argv[i])
         elif a == "--out":
             i += 1
             out_dir = Path(argv[i])
@@ -455,7 +508,8 @@ def cmd_run(argv: list[str]) -> int:
         i += 1
     if image is None and console_normal is None:
         print("usage: cordon run <imageDir> [--negative <imageDir>] [--out <runDir>]\n"
-              "       cordon run --console-normal <log> [--console-negative <log>] [--out <runDir>]",
+              "       cordon run --console-normal <log> [--console-negative <log>] [--out <runDir>]\n"
+              "       [--build-image <image.json>]",
               file=sys.stderr)
         return 2
     out = out_dir or ((image or console_normal).parent / "run")
@@ -543,7 +597,7 @@ def cmd_run(argv: list[str]) -> int:
     elif neg_console:
         img["negative"] = {"booted": booted_images(neg_console)}
     (out / "image.json").write_text(json.dumps(img, indent=2) + "\n", encoding="utf-8")
-    (out / "sources.json").write_text(json.dumps(sources_record(), indent=2) + "\n",
+    (out / "sources.json").write_text(json.dumps(sources_record(build_image), indent=2) + "\n",
                                       encoding="utf-8")
 
     for s in scenarios:

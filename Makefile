@@ -6,7 +6,7 @@ PYTHON ?= python3
 .PHONY: help host-test host-claims target images evidence codelab check clean
 
 help:
-	@echo "make host-test     run the gate, judging, note and codelab tests (no QNX needed)"
+	@echo "make host-test     run the gate, judging, note, provenance and codelab tests (no QNX needed)"
 	@echo "make host-claims   print the claim ledger"
 	@echo "make note          print a release note draft for a bundle (BUNDLE=dir)"
 	@echo "make target        cross build the four target binaries with qcc"
@@ -20,6 +20,7 @@ host-test:
 	$(PYTHON) tests/test_gate.py
 	$(PYTHON) tests/test_run.py
 	$(PYTHON) tests/test_note.py
+	$(PYTHON) tests/test_sources.py
 	$(PYTHON) tests/test_codelab.py
 
 host-claims:

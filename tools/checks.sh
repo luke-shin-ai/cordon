@@ -76,10 +76,10 @@ static_check() {
     "$PYTHON" -m compileall -q host tests tools codelab || return 1
     if "$PYTHON" -c "import mypy" 2>/dev/null; then
         "$PYTHON" -m mypy --ignore-missing-imports --check-untyped-defs \
-            host/cordon_notes.py codelab/render.py tools/*.py
+            host/cordon_notes.py codelab/render.py tools/*.py tests/*.py
     elif [ -d "$WORKSPACE/qnx-env/pylibs/mypy" ]; then
         PYTHONPATH=$WORKSPACE/qnx-env/pylibs "$PYTHON" -m mypy --ignore-missing-imports \
-            --check-untyped-defs host/cordon_notes.py codelab/render.py tools/*.py
+            --check-untyped-defs host/cordon_notes.py codelab/render.py tools/*.py tests/*.py
     else
         echo "mypy not installed, byte compile only"
     fi
@@ -100,6 +100,7 @@ tests() {
     "$PYTHON" tests/test_gate.py &&
     "$PYTHON" tests/test_run.py &&
     "$PYTHON" tests/test_note.py &&
+    "$PYTHON" tests/test_sources.py &&
     "$PYTHON" tests/test_codelab.py
 }
 run "4 tests" tests

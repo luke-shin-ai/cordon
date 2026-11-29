@@ -14,13 +14,16 @@ import importlib.machinery
 import importlib.util
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def load() -> object:
+def load() -> Any:
     loader = importlib.machinery.SourceFileLoader("cordon_cli", str(ROOT / "host" / "cordon"))
     spec = importlib.util.spec_from_loader("cordon_cli", loader)
+    if spec is None:
+        raise RuntimeError("host/cordon cannot be loaded as a module")
     mod = importlib.util.module_from_spec(spec)
     loader.exec_module(mod)
     return mod
@@ -125,6 +128,11 @@ def main() -> int:
         return 1
     print(f"PASS: 6 run-rule cases")
     return 0
+
+
+def test_script() -> None:
+    """The judging rules, as pytest sees them."""
+    assert main() == 0
 
 
 if __name__ == "__main__":
