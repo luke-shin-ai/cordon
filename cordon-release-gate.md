@@ -1439,6 +1439,12 @@ exits 1 and names the scenario that disagreed. The bundle holds the five
 evidence files: `scenarios.json`, `console.log`, `slog2.txt`, `image.json` and
 `sources.json`.
 
+One such pair is kept in the repository: `evidence/run/` holds the two consoles,
+and `evidence/gate/` holds what the host computed from them, with the command
+and the exit code in `gate.txt`. The gate exits 0 on that pair, and every row in
+`scenarios.json` carries the lines it was decided from, so this step can be
+checked against a finished run before you build your own.
+
 The last piece is the release note. A draft can come from a template or from a
 language model; both go through the same verifier, which checks every sentence
 against the bundle and deletes the ones the evidence does not support:
