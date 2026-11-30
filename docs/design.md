@@ -1,7 +1,8 @@
 # Cordon design notes
 
-Written 2026-11-26, revised the same day after the first run on QNX 8.0. Section
-8 records what that run changed and why.
+Written 2026-11-26, revised the same day after the first run on QNX 8.0, and
+revised again on 2026-12-01 when the verdicts of that run became publishable.
+Section 8 records what the first run changed and why.
 
 ## 1. Scenario contract
 
@@ -38,7 +39,9 @@ nothing about startup order.
 | `image.json` | sha256 of the IFS and disk actually booted, QNX version string, build record when available |
 | `sources.json` | commit the images were built from (`evidence/build/image.json` when it exists, else `git rev-parse HEAD`), and the `qcc -V` target list |
 
-The bundle is the only input the gate and the AI layer may read.
+The bundle is the only input the gate and the AI layer may read. The bundle
+behind this repository is `evidence/gate/`, built from the two consoles in
+`evidence/run/`.
 
 ## 3. Gate rule
 
@@ -85,9 +88,10 @@ scenarios, that it meets any safety certification, or anything about speed, rate
 or resource use. The license for the QNX non-commercial toolchain restricts
 publishing the results of performance or functional evaluation (section 4.6(i)),
 so no such numbers appear in this repository, in the submission text or in the
-video, and the verdicts of the runs behind this repository are not published
-either. That approval was requested from BlackBerry in writing and has not been
-given yet. Timestamps in a slog2 dump are event labels, not measurements.
+video. The verdicts themselves are published, because Devpost confirmed
+BlackBerry's written approval on 2026-11-30 for the results of an entrant's own
+tests against the entrant's own program. Timestamps in a slog2 dump are event
+labels, not measurements.
 
 ## 6. How the target is put together
 

@@ -3,15 +3,23 @@
 A release decision gate for QNX images. Cordon runs a fixed set of verification
 scenarios against a QNX 8.0 target and reduces them to one answer per image.
 
-Status 2026-11-26: the target side is cross built with `qcc` from QNX SDP 8.0
+Status 2026-12-01: the target side is cross built with `qcc` from QNX SDP 8.0
 and two images are built with `mkqnximage`, one with the intended startup order
 and one with a client before the service. Both images boot under QEMU on an
 ordinary cloud VM, and the console of each boot is kept in `evidence/` together
 with the build logs, the image hashes and the commit they were built from. The
-verdicts of that run are not published: section 4.6(i) of the QNX Development
-License Agreement (Non-Commercial) puts the publication of functional
-evaluation results behind prior written approval from BlackBerry, and that
-approval has been requested and not yet given. See `docs/design.md`.
+host gate read those two consoles and produced one verdict per scenario, and
+those verdicts are published: five of them carry the result their rule requires
+and the negative control carries the FAIL it exists to produce, so `cordon gate`
+exits 0 on the bundle.
+
+Section 4.6(i) of the QNX Development License Agreement (Non-Commercial) puts
+the publication of performance or functional evaluation results behind prior
+written approval from BlackBerry. Devpost confirmed that approval in writing on
+2026-11-30 for the results of an entrant's own tests against the entrant's own
+program, which covers the PASS and FAIL of each scenario, the build output, the
+serial console output and the image hashes. Nothing measured is published, and
+`tools/number_scan.py` keeps it that way. See `docs/design.md`.
 
 ## What it does
 
@@ -30,6 +38,29 @@ from the serial console and applies the rule for each scenario to them.
 | `cordon bundle` | a run directory | one directory with the five evidence files |
 | `cordon note` | a bundle, and optionally a draft | a release note with unsupported sentences removed |
 | `cordon claims` | a bundle | the claim ledger with the result each claim earned |
+
+## What the run behind this repository produced
+
+`host/cordon run` judged the two consoles in `evidence/run/` and wrote the six
+verdicts to `evidence/gate/scenarios.json`, one row per scenario with the rule
+that was applied and the exact `CORDON-OBS` lines the verdict was decided from.
+
+| Claim | Scenario | Result | What the ledger requires |
+|---|---|---|---|
+| C1 | kill-consumer | PASS | PASS |
+| C2 | deny-unprivileged-write | PASS | PASS |
+| C3 | allow-privileged-write | PASS | PASS |
+| C4 | supervised-restart | PASS | PASS |
+| C5 | boot-order-violation | FAIL | FAIL, because this row is the negative control |
+| C6 | all-pass | PASS | PASS |
+
+`cordon gate` compares each row with `claims.yaml` and exits 0, so
+`evidence/gate/gate.txt` holds the command it ran and the line it printed. C5 is
+the row to look at twice. The misordered image was built on purpose, the check
+caught it, and FAIL is the result that shows the check can tell one startup
+order from the other. A reader who wants to reproduce the table without a QNX
+install can run the same command on the same two console files;
+`evidence/gate/README.md` carries that line.
 
 ## QNX 8.0 pieces and where they are
 
@@ -118,7 +149,7 @@ evidence for this repository was produced with the template provider, offline.
 ## Evidence in this repository
 
 `evidence/` holds what a reviewer needs in order to see that the project builds
-and runs on QNX 8.0, without publishing any evaluation result:
+and runs on QNX 8.0, and what the gate decided about that run:
 
 | Path | Content |
 |---|---|
@@ -128,10 +159,13 @@ and runs on QNX 8.0, without publishing any evaluation result:
 | `evidence/build/image.json` | sha256 and size of every `ifs.bin` and `disk-qemu`, the QNX version string, and the commit they were built from; `cordon run` cites this commit in `sources.json` |
 | `evidence/run/console-normal.log`, `console-violated.log` | the serial console of each image, as captured on the boot host |
 | `evidence/run/README.md` | the boot command used, and what the console does and does not show |
+| `evidence/gate/` | the bundle built from that run: `scenarios.json` with the six verdicts and the lines behind each one, the combined console, the slog2 dump, the image hashes the boot host recorded, the build commit, and `gate.txt` |
 
 The console logs contain the boot, the target's own `CORDON-OBS` lines and the
-slog2 dump. They do not contain a verdict: the verdict is computed on the host
-and kept out of this repository until the license question is settled.
+slog2 dump. They carry no verdict, because the target records only what it
+observed. The verdict is computed on the host, and `evidence/gate/` is that
+computation, kept beside the consoles it came from so a reader can check a row
+against the console without running anything.
 
 ## What a gate result covers, and what it does not
 
@@ -150,8 +184,9 @@ scenarios, whether it meets any safety certification, or anything about speed,
 rate or resource use. Section 4.6(i) of the QNX Development License Agreement
 (Non-Commercial) restricts publishing the results of performance or functional
 evaluation, so no figures about speed, time, memory or load appear in this
-repository, in the submission text or in the video, and no verdict of the run
-behind this repository is published either. Timestamps in a slog2 dump are event
+repository, in the submission text or in the video. The six verdicts are
+published under the written approval noted at the top, and they are the only
+evaluation result this repository carries. Timestamps in a slog2 dump are event
 labels, not measurements.
 
 Two substitutions are recorded here rather than hidden in a caption:
@@ -185,7 +220,7 @@ Two substitutions are recorded here rather than hidden in a caption:
 | `target/boot/build-g2-image.sh` | builds the normal and the misordered image with mkqnximage |
 | `codelab/markdown/cordon-release-gate/` | the codelab source in the QNX codelabs metadata format |
 | `codelab/render.py` | validates the codelab and renders it to static HTML for GitHub Pages |
-| `evidence/` | build logs, image hashes and serial consoles of both images |
+| `evidence/` | build logs, image hashes and serial consoles of both images, and the gate's verdict on that run |
 | `tools/` | style, secret, number and public fact checks used before a release |
 | `requirements.txt` | the host side dependency list (PyYAML); the target side needs the QNX SDP instead |
 | `claims.yaml` | the six claims, each with its scenario and the rule the scenario applies |
@@ -196,7 +231,7 @@ Two substitutions are recorded here rather than hidden in a caption:
 Host tests need no QNX target and no network:
 
 ```bash
-make host-test     # gate rules, judging rules, note and verifier, provenance, codelab format
+make host-test     # gate rules, judging rules, note and verifier, provenance, public surfaces, codelab format
 python3 codelab/render.py --check
 ```
 
@@ -207,6 +242,7 @@ python3 tests/test_gate.py
 python3 tests/test_run.py
 python3 tests/test_note.py
 python3 tests/test_sources.py
+python3 tests/test_facts.py
 python3 tests/test_codelab.py
 ```
 

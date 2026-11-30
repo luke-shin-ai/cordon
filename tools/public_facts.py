@@ -5,17 +5,18 @@ A public surface is any text a judge can read: the README, the design notes,
 the codelab, the submission draft. Every factual token in those texts is
 compared with the bundle that the run produced:
 
-  scenario names, and a failure if a surface states the result of one
+  scenario names, and the verdict a surface states for one
   image hashes and the source commit
   errno values and the policy id
   counts of scenarios, claims and bundle files
   file paths that the text names
 
-The verdicts of the run are not published while the section 4.6(i) approval is
-outstanding, so a sentence that states one is reported as a problem.
+The verdicts are published, because the section 4.6(i) approval was confirmed
+in writing, so a surface may state one. It must state the one the bundle
+recorded, and the claim ledger must record that same verdict, so a surface that
+claims a result the run did not produce is reported as a problem.
 
-  python3 tools/public_facts.py --bundle ../../hackathons/qnx-2026/evidence/g2-core \
-      README.md docs codelab/markdown
+  python3 tools/public_facts.py --bundle evidence/gate README.md docs codelab/markdown
 
 Exit 0 when every surface agrees with the bundle, 1 otherwise.
 """
@@ -84,10 +85,18 @@ def main(argv: list) -> int:
         print(f"public_facts: {exc}", file=sys.stderr)
         return 2
 
-    check("bundle manifest complete", bool(bundle.manifest.get("complete")),
-          "manifest.json does not say complete")
-    check("bundle file count", len(bundle.manifest.get("files", [])) == 5,
-          f"manifest lists {len(bundle.manifest.get('files', []))} files")
+    # A bundle written by `cordon bundle` carries a manifest. A run directory
+    # straight out of `cordon run` carries the same five files without one, and
+    # either form is enough to check a surface against.
+    if bundle.manifest:
+        check("bundle manifest complete", bool(bundle.manifest.get("complete")),
+              "manifest.json does not say complete")
+        files = list(bundle.manifest.get("files", []))
+    else:
+        files = [name for name in ("scenarios.json", "console.log", "slog2.txt",
+                                   "image.json", "sources.json")
+                 if (args.bundle / name).exists()]
+    check("bundle file count", len(files) == 5, f"the bundle carries {len(files)} files")
 
     expected = {c["scenario"]: c for c in bundle.claims}
     check("ledger covers bundle", set(expected) == set(bundle.verdicts),
@@ -96,8 +105,10 @@ def main(argv: list) -> int:
         verdict = bundle.verdicts.get(scenario)
         check(f"ledger {claim['id']} verdict", verdict == claim.get("expected_result", "PASS"),
               f"{scenario} is {verdict}, ledger expects {claim.get('expected_result', 'PASS')}")
-        check(f"ledger {claim['id']} status", claim.get("status") == "declared",
-              f"{scenario} status is {claim.get('status')}, ledger should say declared")
+        check(f"ledger {claim['id']} status", claim.get("status") == "verified",
+              f"{scenario} status is {claim.get('status')}, ledger should say verified")
+        check(f"ledger {claim['id']} result", claim.get("result") == verdict,
+              f"{scenario} ran {verdict}, ledger records {claim.get('result')}")
 
     if "boot-order" in INTERNAL_NAMES:
         check("boot-order evidence", "boot-order=PASS" in bundle.text,
@@ -121,15 +132,17 @@ def main(argv: list) -> int:
             for match in re.finditer(re.escape(name), text):
                 window = text[match.end():match.end() + 60].split("\n")[0]
                 stated = VERDICT_NEAR.search(window)
-                if stated:
-                    check(f"{label} result for {name}", False,
-                          f"states a result ({stated.group(0)}) next to {name}; "
-                          "verdicts are not published while 4.6(i) approval is outstanding")
+                if not stated:
+                    continue
+                said = "PASS" if stated.group(0).lower().startswith("pass") else "FAIL"
+                check(f"{label} result for {name}", said == bundle.verdicts[name],
+                      f"states {said} next to {name}; the run says {bundle.verdicts[name]}")
 
-        for phrase in ("six of six", "6 of 6", "GATE: PASS", "gate PASS",
-                       "Guaranteed by a PASS", "status: verified", "verified on"):
-            if phrase.lower() in text.lower():
-                check(f"{label} unpublished result phrase", False, f"contains {phrase!r}")
+        for phrase, outcome in (("gate: pass", "PASS"), ("gate: fail", "FAIL"),
+                                ("gate passes", "PASS"), ("gate fails", "FAIL")):
+            if phrase in text.lower():
+                check(f"{label} gate claim {phrase}", bundle.gate == outcome,
+                      f"claims {outcome} while the bundle gate is {bundle.gate}")
 
         for cid in set(re.findall(r"\bC[1-6]\b", text)):
             claim = bundle.claim(cid)
@@ -154,8 +167,7 @@ def main(argv: list) -> int:
             value = WORD_NUMBERS.get(raw_count.lower()) or int(raw_count)
             actual = {"scenarios": len(bundle.scenarios), "scenario": len(bundle.scenarios),
                       "claims": len(bundle.claims), "claim": len(bundle.claims),
-                      "files": len(bundle.manifest.get("files", [])),
-                      "file": len(bundle.manifest.get("files", [])),
+                      "files": len(files), "file": len(files),
                       "checks": len(bundle.claims), "check": len(bundle.claims)}.get(noun.lower())
             if actual is not None:
                 check(f"{label} count {noun}", value == actual, f"{raw_count} against {actual}")

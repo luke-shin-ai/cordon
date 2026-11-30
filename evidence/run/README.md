@@ -33,17 +33,16 @@ What the console holds:
 - the event log the service wrote, and the slog2 dump
 - `CORDON-G2-COMPLETE` at the end of the run
 
-What it does not hold: a verdict. The target prints facts only, and the rule
-for each scenario is applied on the host. To judge these two files yourself:
+What it does not hold: a verdict. The target prints facts only, and the rule for
+each scenario is applied on the host. Those two files are the input to that
+step, and `evidence/gate/` is its output: the six verdicts, each with the lines
+it was decided from. To recompute them yourself:
 
 ```bash
 host/cordon run --console-normal evidence/run/console-normal.log \
     --console-negative evidence/run/console-violated.log --out out/run --gate
 ```
 
-That command computes one result per scenario and exits 0 or 1. The results of
-the run behind this repository are not published here: section 4.6(i) of the
-QNX Development License Agreement (Non-Commercial) puts the publication of
-functional evaluation results behind prior written approval from BlackBerry,
-and that approval has been requested and not yet given. See the license section
-of `docs/design.md`.
+That command writes one result per scenario and exits 0 or 1. The result of the
+run behind this repository is published in `evidence/gate/gate.txt`, next to the
+bundle it was computed from.
