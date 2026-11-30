@@ -1,0 +1,13 @@
+recorded: 2026-12-01
+$ host/cordon run --console-normal evidence/run/console-normal.log \
+    --console-negative evidence/run/console-violated.log --out out/run --gate
+run: judging captured console evidence/run/console-normal.log
+run: judging captured console evidence/run/console-violated.log
+  PASS  kill-consumer
+  PASS  deny-unprivileged-write
+  PASS  allow-privileged-write
+  PASS  supervised-restart
+  FAIL  boot-order-violation
+  PASS  all-pass
+GATE: PASS
+exit code: 0

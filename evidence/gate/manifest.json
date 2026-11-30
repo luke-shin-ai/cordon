@@ -1,0 +1,10 @@
+{
+  "files": [
+    "scenarios.json",
+    "console.log",
+    "slog2.txt",
+    "image.json",
+    "sources.json"
+  ],
+  "complete": true
+}

@@ -1,0 +1,10 @@
+{
+  "repo_commit": "e5b0a825925b97e53d88bb458306f6ed31d3e251",
+  "repo_commit_source": "evidence/build/image.json",
+  "repo_dirty": false,
+  "qcc": [
+    "cc: targets available in /workspace/qnx-env/qnx800/host/linux/x86_64/etc/qcc:",
+    "\t12.2.0,gcc_ntox86_64\t(default)",
+    "\t12.2.0,gcc_ntox86_64_cxx"
+  ]
+}

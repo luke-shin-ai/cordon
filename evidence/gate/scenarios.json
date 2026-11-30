@@ -1,0 +1,65 @@
+{
+  "scenarios": [
+    {
+      "name": "kill-consumer",
+      "verdict": "PASS",
+      "rule": "the status consumer is terminated and the guarded service still answers",
+      "evidence": [
+        "kill target=view pid=475158 result=OK",
+        "view pid=475158 state=gone",
+        "client role=view-after type=cordon_view_t op=status result=OK status=pid=372757 seq=1 zone=zone-main events=1 policy=0x995f85da last=zone=main state=sealed"
+      ]
+    },
+    {
+      "name": "deny-unprivileged-write",
+      "verdict": "PASS",
+      "rule": "unprivileged write is refused and the service still answers status",
+      "evidence": [
+        "client role=probe type=cordon_probe_t op=write result=ERR errno=13(Permission denied)",
+        "client role=outsider type=cordon_outsider_t op=open result=ERR errno=1(Operation not permitted)",
+        "client role=deny-after type=cordon_view_t op=status result=OK status=pid=372757 seq=1 zone=zone-main events=0 policy=0x995f85da last=none"
+      ]
+    },
+    {
+      "name": "allow-privileged-write",
+      "verdict": "PASS",
+      "rule": "the permitted writer is accepted and the event count goes up",
+      "evidence": [
+        "client role=writer type=cordon_writer_t op=write result=OK bytes=22",
+        "client role=writer-after type=cordon_view_t op=status result=OK status=pid=372757 seq=1 zone=zone-main events=1 policy=0x995f85da last=zone=main state=sealed"
+      ]
+    },
+    {
+      "name": "supervised-restart",
+      "verdict": "PASS",
+      "rule": "the guarded service is started again after its death and reports a new sequence",
+      "evidence": [
+        "kill target=service pid=372757 result=OK",
+        "supervise respawn kind=respawn next_seq=2",
+        "service=up kind=start seq=2 pid=577557 path=/dev/cordon zone=zone-main policy=0x995f85da object_type=1 write_perm=present status_perm=present",
+        "client role=restart-after type=cordon_view_t op=status result=OK status=pid=577557 seq=2 zone=zone-main events=0 policy=0x995f85da last=none"
+      ]
+    },
+    {
+      "name": "boot-order-violation",
+      "verdict": "FAIL",
+      "rule": "the image earned its startup-order verdict: FAIL when the first client ran before the service existed",
+      "evidence": [
+        "client role=order-probe type=cordon_view_t op=status result=ERR errno=2(No such file or directory)",
+        "client role=order-after-start type=cordon_view_t op=status result=OK status=pid=385045 seq=1 zone=zone-main events=0 policy=0x995f85da last=none"
+      ]
+    },
+    {
+      "name": "all-pass",
+      "verdict": "PASS",
+      "rule": "the image passes the startup-order check and all four scenarios",
+      "evidence": [
+        "boot-order=PASS",
+        "kill-consumer=PASS",
+        "deny-unprivileged-write=PASS",
+        "allow-privileged-write=PASS",
+        "supervised-restart=PASS"
+      ]
+    }
+  ]
+}

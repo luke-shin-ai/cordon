@@ -1,0 +1,23 @@
+{
+  "qnx_version": "QNX cordon-g2 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+  "normal": {
+    "booted": {
+      "normal-ifs.bin": {
+        "sha256": "89415c0b4d7ae073a5c419409ec2ecb5e651d1896ed175b16b461bc20de502f3"
+      },
+      "normal-disk-qemu": {
+        "sha256": "c7ed18b695e6df5a72566b012ab062144c7188bb73f946e6ffa55647d0c50d0a"
+      }
+    }
+  },
+  "negative": {
+    "booted": {
+      "violated-ifs.bin": {
+        "sha256": "69b7e569856077dbb0b124d0e5b46ff00a1904fa8cdb8f173dde5ea92a286912"
+      },
+      "violated-disk-qemu": {
+        "sha256": "dc47c3fa296fb8a4f4ac3fe7aa8d55cd8a99b05d49cce9ba36f7c300e1d965b2"
+      }
+    }
+  }
+}
