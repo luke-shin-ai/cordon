@@ -80,6 +80,20 @@ step. The file and function are named so a reviewer can open them.
 | Cross build and image | `Makefile`, `target/boot/build-g2-image.sh` | `qcc` for four binaries, `secpolcompile` for the policy, `mkqnximage` for the image |
 | Client side | `target/client/cordon-client.c`, `target/client/cordon-view.c` | `main`, `do_status`, `do_write`, `do_open`; the view is the long lived consumer |
 
+The bonus criterion for QNX-specific technologies names six capabilities, and
+each row above is one of them doing work in the gate rather than being named in
+a list. The resource manager is where a verdict starts, because a scenario is
+decided from the answer a client got on `/dev/cordon`. The policy is the object
+under test: C2 and C3 are two rules in `target/secpol/cordon.policy`, asked on
+every read and every write, and a client with no rule is refused at the channel
+connect. slog2 keeps a second copy of the lines the service and the supervisor
+print, so an accepted write and a restart outlive the console scroll. Startup
+and boot customization is why a negative control exists: both images are built
+from the same sources with the same policy, and only the order in
+`post_startup.sh` differs, so C5 rests on the one variable the platform gives
+you. The microkernel keeps the scenario honest: the consumer C1 kills is a
+process the kernel ended.
+
 ## Build and run
 
 Host requirements: Python 3 with PyYAML. The host CLI reads `claims.yaml` with
@@ -183,11 +197,13 @@ A bundle says nothing about whether the image is correct outside these six
 scenarios, whether it meets any safety certification, or anything about speed,
 rate or resource use. Section 4.6(i) of the QNX Development License Agreement
 (Non-Commercial) restricts publishing the results of performance or functional
-evaluation, so no figures about speed, time, memory or load appear in this
-repository, in the submission text or in the video. The six verdicts are
-published under the written approval noted at the top, and they are the only
-evaluation result this repository carries. Timestamps in a slog2 dump are event
-labels, not measurements.
+evaluation, so no measurement of speed, time, load or runtime memory appears in
+this repository, in the submission text or in the video. The one number of that
+kind a reader will find is the guest RAM size in the QEMU command that boots the
+image, `-m 384`: it is a setting of the emulated machine, not a result from the
+run. The six verdicts are published under the written approval noted at the top,
+and they are the only evaluation result this repository carries. Timestamps in a
+slog2 dump are event labels, not measurements.
 
 Two substitutions are recorded here rather than hidden in a caption:
 
